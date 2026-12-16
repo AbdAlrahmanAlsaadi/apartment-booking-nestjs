@@ -1,0 +1,135 @@
+name: CI/CD
+
+# Continuous Integration on every push / pull request.
+# Continuous Deployment to Render only after all CI jobs pass on `main`,
+# triggered through a Render deploy hook (secret: RENDER_DEPLOY_HOOK_URL).
+# Until that secret is configured, the deploy job warns and skips instead
+# of failing, so the repository stays green.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel superseded runs for the same branch/PR.
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-unit:
+    name: Build + unit tests
+    runs-on: ubuntu-latest
+    env:
+      # Dummy value: `prisma validate/generate` need the variable to exist,
+      # they do not connect to a real database.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Build
+        run: npm run build
+      - name: Unit tests
+        run: npm test
+
+  e2e:
+    name: E2E tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: apartment_booking_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d apartment_booking_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/apartment_booking_test?schema=public
+      NODE_ENV: test
+      JWT_SECRET: ci-only-test-secret-not-for-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Apply migrations to the test database
+        run: npx prisma migrate deploy
+      - name: E2E tests
+        run: npm run test:e2e
+
+  docker:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image (verification only, not pushed)
+        run: docker build -t apartment-booking-api:ci .
+
+  deploy:
+    name: Deploy to Render
+    # Only deploy real pushes to main, never pull requests, and only
+    # after build + unit + e2e + docker verification all passed.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-and-unit, e2e, docker]
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      RENDER_SERVICE_URL: ${{ vars.RENDER_SERVICE_URL }}
+    steps:
+      - name: Trigger Render deploy
+        id: trigger
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK_URL secret is not set yet — skipping deploy. See DEPLOYMENT.md."
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Triggering Render deploy hook..."
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test deployed health endpoint
+        if: steps.trigger.outputs.deployed == 'true'
+        run: |
+          if [ -z "$RENDER_SERVICE_URL" ]; then
+            echo "::warning::RENDER_SERVICE_URL variable is not set — skipping smoke test. See DEPLOYMENT.md."
+            exit 0
+          fi
+          echo "Waiting for $RENDER_SERVICE_URL/api/v1/health ..."
+          # Free-tier services sleep when idle and can take ~1 minute to wake,
+          # and a fresh deploy needs time to build — retry for up to ~5 minutes.
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 "$RENDER_SERVICE_URL/api/v1/health"; then
+              echo
+              echo "Health check passed."
+              exit 0
+            fi
+            echo "Attempt $i/30 not ready yet, retrying in 10s..."
+            sleep 10
+          done
+          echo "::error::Health check did not pass within ~5 minutes. Check the Render dashboard logs."
+          exit 1
