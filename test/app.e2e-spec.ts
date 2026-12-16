@@ -3,8 +3,13 @@ import { Test } from "@nestjs/testing";
 import * as bcrypt from "bcryptjs";
 import request from "supertest";
 
+// In CI the workflow provides DATABASE_URL for its disposable PostgreSQL
+// service (different user/password than local dev), so respect it there.
+// Locally, keep using the dedicated test database unless TEST_DATABASE_URL
+// is set explicitly — these tests delete all rows before running.
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ||
+  (process.env.CI ? process.env.DATABASE_URL : undefined) ||
   "postgresql://apartment_user:apartment_password@localhost:5432/apartment_booking_test?schema=public";
 process.env.JWT_SECRET = "e2e-test-secret";
 process.env.JWT_ACCESS_EXPIRES_IN = "15m";
