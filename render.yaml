@@ -1,0 +1,34 @@
+# Render Blueprint — free-tier deployment.
+# Create it from the Render dashboard: New -> Blueprint -> select this repo.
+# autoDeploy is OFF on purpose: GitHub Actions triggers the deploy through
+# a deploy hook only after CI passes (see .github/workflows/ci-cd.yml).
+services:
+  - type: web
+    name: apartment-booking-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Secrets are entered in the Render dashboard, never committed.
+      # DATABASE_URL: Neon pooled connection string (sslmode=require).
+      - key: DATABASE_URL
+        sync: false
+      # Long random value; the app refuses to start in production without it.
+      - key: JWT_SECRET
+        sync: false
+      # Comma-separated browser origins, e.g. https://your-app.example.com
+      - key: CORS_ORIGINS
+        sync: false
+      # Optional Firebase Cloud Messaging (leave empty to disable push).
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false

@@ -1,5 +1,7 @@
 # Apartment Booking API — NestJS + PostgreSQL + Prisma
 
+[![CI/CD](https://github.com/AbdAlrahmanAlsaadi/apartment-booking-nestjs/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/AbdAlrahmanAlsaadi/apartment-booking-nestjs/actions/workflows/ci-cd.yml)
+
 Backend احترافي لتطبيق حجز الشقق السكنية، مبني بـ **NestJS + TypeScript + PostgreSQL + Prisma ORM**.
 
 المشروع منظم حسب الـFeatures، وكل Feature لها مجلدها الخاص الذي يحتوي الـController والـService والـRepository والـModule وملفات DTO الخاصة بها. طبقة الـRepository هي الوحيدة التي تتعامل مع قاعدة البيانات عبر Prisma؛ الـServices تحتوي قواعد العمل والصلاحيات والإشعارات ولا تستورد Prisma مباشرة.
@@ -273,3 +275,13 @@ FIREBASE_PRIVATE_KEY=
 - صور الهوية تُحفظ في مجلد خاص ولا تُعرض عبر رابط عام؛ لا يصل إليها إلا صاحبها أو Admin.
 - لا يخزّن المشروع أرقام بطاقات دفع كاملة. `paymentReference` مخصص لمرجع تحويل أو عملية دفع خارجية فقط.
 - منع تعارض الحجوزات يتم داخل Prisma Transaction مع PostgreSQL Advisory Lock لكل شقة، لذلك يعمل حتى مع أكثر من نسخة Backend.
+
+## النشر والـ CI/CD
+
+المشروع جاهز للنشر المجاني على **Render** (Docker) مع قاعدة **Neon**
+PostgreSQL، وخط CI/CD كامل عبر GitHub Actions: بناء واختبارات وحدة،
+اختبارات E2E على PostgreSQL حقيقية، تحقق من صورة Docker، تحليل CodeQL،
+تحديثات Dependabot أسبوعية، ونشر تلقائي إلى Render بعد نجاح كل شيء.
+الـ Migrations تُطبق تلقائياً عند إقلاع الحاوية.
+
+الدليل الكامل خطوة بخطوة في [DEPLOYMENT.md](DEPLOYMENT.md).
