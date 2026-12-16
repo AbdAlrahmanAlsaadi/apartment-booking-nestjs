@@ -8,6 +8,11 @@ coverage/
 .env.*
 !.env.example
 
+# Firebase service-account credentials (never commit these)
+*firebase-adminsdk*.json
+service-account*.json
+*serviceAccount*.json
+
 # Uploaded files (identity photos are private; avatars/apartment photos are runtime data)
 public-uploads/*
 !public-uploads/.gitkeep

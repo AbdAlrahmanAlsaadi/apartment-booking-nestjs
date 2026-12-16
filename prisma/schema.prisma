@@ -18,6 +18,12 @@ enum UserStatus {
   rejected
 }
 
+enum DevicePlatform {
+  ios
+  android
+  web
+}
+
 enum BookingStatus {
   pending_owner
   approved
@@ -52,6 +58,7 @@ model User {
   reviews          Review[]
   notifications    Notification[]
   favorites        Favorite[]
+  deviceTokens     DeviceToken[]
   sentMessages     Message[]      @relation("MessageSender")
   receivedMessages Message[]      @relation("MessageReceiver")
 
@@ -190,4 +197,18 @@ model Message {
 
   @@index([senderId, receiverId, createdAt])
   @@map("messages")
+}
+
+model DeviceToken {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String         @unique @db.Text
+  platform   DevicePlatform
+  lastSeenAt DateTime       @default(now()) @map("last_seen_at")
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("device_tokens")
 }

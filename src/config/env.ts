@@ -8,6 +8,14 @@
 
 export type NodeEnv = "development" | "test" | "production";
 
+/** Firebase Cloud Messaging credentials, or null when push is disabled. */
+export interface FirebaseConfig {
+  projectId: string;
+  clientEmail: string;
+  /** PEM private key with real newlines (\n escapes already expanded). */
+  privateKey: string;
+}
+
 export interface AppConfig {
   nodeEnv: NodeEnv;
   isProduction: boolean;
@@ -24,6 +32,12 @@ export interface AppConfig {
    * - string[] explicit allow-list from CORS_ORIGINS
    */
   corsOrigins: boolean | string[];
+  /**
+   * Firebase push configuration. `null` means FCM push is disabled and
+   * only in-app notifications are delivered (the default until the
+   * FIREBASE_* variables are filled in).
+   */
+  firebase: FirebaseConfig | null;
 }
 
 /** Only ever used outside production so local development works out of the box. */
@@ -129,6 +143,37 @@ function parseCorsOrigins(
   return origins;
 }
 
+function parseFirebaseConfig(env: NodeJS.ProcessEnv): FirebaseConfig | null {
+  const projectId = env.FIREBASE_PROJECT_ID?.trim();
+  const clientEmail = env.FIREBASE_CLIENT_EMAIL?.trim();
+  const rawPrivateKey = env.FIREBASE_PRIVATE_KEY?.trim();
+
+  const present = [projectId, clientEmail, rawPrivateKey].filter(Boolean);
+  if (present.length === 0) {
+    // Push disabled: in-app notifications keep working on their own.
+    return null;
+  }
+  if (present.length !== 3) {
+    // A half-filled Firebase config is always a mistake, in every
+    // environment: fail loudly at startup instead of silently
+    // dropping push notifications later.
+    throw new Error(
+      "Firebase push is partially configured. Set all of " +
+        "FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL and " +
+        "FIREBASE_PRIVATE_KEY, or leave all three empty to disable push.",
+    );
+  }
+
+  return {
+    projectId: projectId as string,
+    clientEmail: clientEmail as string,
+    // .env files store the PEM key on one line with literal \n escapes.
+    privateKey: (rawPrivateKey as string)
+      .replace(/^"|"$/g, "")
+      .replace(/\\n/g, "\n"),
+  };
+}
+
 export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const nodeEnv = parseNodeEnv(env.NODE_ENV);
   const isProduction = nodeEnv === "production";
@@ -158,5 +203,6 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     ),
     prismaLog: parseBoolean("PRISMA_LOG", env.PRISMA_LOG),
     corsOrigins: parseCorsOrigins(env.CORS_ORIGINS, isProduction),
+    firebase: parseFirebaseConfig(env),
   };
 }
