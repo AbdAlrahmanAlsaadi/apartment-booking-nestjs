@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  owner
+  tenant
+}
+
+enum UserStatus {
+  pending
+  approved
+  rejected
+}
+
+enum BookingStatus {
+  pending_owner
+  approved
+  rejected
+  modification_pending
+  cancelled
+  completed
+}
+
+model User {
+  id                String     @id @default(uuid()) @db.Uuid
+  phone             String     @unique @db.VarChar(20)
+  passwordHash      String     @map("password_hash")
+  firstName         String     @map("first_name") @db.VarChar(80)
+  lastName          String     @map("last_name") @db.VarChar(80)
+  avatarUrl         String?    @map("avatar_url")
+  identityImagePath String?    @map("identity_image_path")
+  dateOfBirth       DateTime   @map("date_of_birth") @db.Date
+  role              UserRole
+  status            UserStatus @default(pending)
+  rejectionReason   String?    @map("rejection_reason")
+  language          String     @default("ar") @db.VarChar(5)
+  theme             String     @default("light") @db.VarChar(10)
+  refreshTokenHash  String?    @map("refresh_token_hash")
+  tokenVersion      Int        @default(0) @map("token_version")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+  deletedAt         DateTime?  @map("deleted_at")
+
+  apartments       Apartment[]    @relation("ApartmentOwner")
+  bookings         Booking[]      @relation("BookingTenant")
+  reviews          Review[]
+  notifications    Notification[]
+  favorites        Favorite[]
+  sentMessages     Message[]      @relation("MessageSender")
+  receivedMessages Message[]      @relation("MessageReceiver")
+
+  @@index([status, role])
+  @@map("users")
+}
+
+model Apartment {
+  id            String   @id @default(uuid()) @db.Uuid
+  ownerId       String   @map("owner_id") @db.Uuid
+  owner         User     @relation("ApartmentOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  title         String   @db.VarChar(160)
+  description   String   @db.Text
+  governorate   String   @db.VarChar(80)
+  city          String   @db.VarChar(80)
+  address       String   @db.VarChar(255)
+  latitude      Float?
+  longitude     Float?
+  pricePerNight Decimal  @map("price_per_night") @db.Decimal(14, 2)
+  currency      String   @default("SYP") @db.VarChar(10)
+  rooms         Int
+  bathrooms     Int
+  beds          Int
+  maxGuests     Int      @map("max_guests")
+  areaSqm       Float    @map("area_sqm")
+  amenities     String[] @default([])
+  images        String[] @default([])
+  houseRules    String?  @map("house_rules") @db.Text
+  averageRating Float    @default(0) @map("average_rating")
+  reviewCount   Int      @default(0) @map("review_count")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  bookings  Booking[]
+  reviews   Review[]
+  favorites Favorite[]
+  messages  Message[]
+
+  @@index([governorate, city])
+  @@index([pricePerNight])
+  @@index([isActive, averageRating])
+  @@map("apartments")
+}
+
+model Booking {
+  id                  String         @id @default(uuid()) @db.Uuid
+  tenantId            String         @map("tenant_id") @db.Uuid
+  tenant              User           @relation("BookingTenant", fields: [tenantId], references: [id], onDelete: Cascade)
+  apartmentId         String         @map("apartment_id") @db.Uuid
+  apartment           Apartment      @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+  checkIn             DateTime       @map("check_in") @db.Date
+  checkOut            DateTime       @map("check_out") @db.Date
+  guests              Int
+  status              BookingStatus  @default(pending_owner)
+  previousStatus      BookingStatus? @map("previous_status")
+  requestedCheckIn    DateTime?      @map("requested_check_in") @db.Date
+  requestedCheckOut   DateTime?      @map("requested_check_out") @db.Date
+  requestedGuests     Int?           @map("requested_guests")
+  nights              Int
+  pricePerNight       Decimal        @map("price_per_night") @db.Decimal(14, 2)
+  totalPrice          Decimal        @map("total_price") @db.Decimal(14, 2)
+  guestAddress        String         @map("guest_address") @db.VarChar(255)
+  guestLatitude       Float?         @map("guest_latitude")
+  guestLongitude      Float?         @map("guest_longitude")
+  paymentMethod       String         @map("payment_method") @db.VarChar(30)
+  paymentReference    String?        @map("payment_reference")
+  paymentStatus       String         @default("pending") @map("payment_status") @db.VarChar(30)
+  notes               String?        @db.Text
+  cancellationReason  String?        @map("cancellation_reason")
+  ownerDecisionReason String?        @map("owner_decision_reason")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+
+  review Review?
+
+  @@index([apartmentId, checkIn, checkOut])
+  @@index([tenantId, status])
+  @@map("bookings")
+}
+
+model Review {
+  id          String    @id @default(uuid()) @db.Uuid
+  bookingId   String    @unique @map("booking_id") @db.Uuid
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tenantId    String    @map("tenant_id") @db.Uuid
+  tenant      User      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  apartmentId String    @map("apartment_id") @db.Uuid
+  apartment   Apartment @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+  rating      Int
+  comment     String?   @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([apartmentId, createdAt])
+  @@map("reviews")
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   @db.VarChar(60)
+  title     String   @db.VarChar(160)
+  body      String   @db.Text
+  relatedId String?  @map("related_id") @db.Uuid
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model Favorite {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apartmentId String    @map("apartment_id") @db.Uuid
+  apartment   Apartment @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@unique([userId, apartmentId])
+  @@map("favorites")
+}
+
+model Message {
+  id          String     @id @default(uuid()) @db.Uuid
+  senderId    String     @map("sender_id") @db.Uuid
+  sender      User       @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId  String     @map("receiver_id") @db.Uuid
+  receiver    User       @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  apartmentId String?    @map("apartment_id") @db.Uuid
+  apartment   Apartment? @relation(fields: [apartmentId], references: [id], onDelete: SetNull)
+  body        String     @db.Text
+  isRead      Boolean    @default(false) @map("is_read")
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  @@index([senderId, receiverId, createdAt])
+  @@map("messages")
+}

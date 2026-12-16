@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Environment and secrets (keep only the example)
+.env
+.env.*
+!.env.example
+
+# Uploaded files (identity photos are private; avatars/apartment photos are runtime data)
+public-uploads/*
+!public-uploads/.gitkeep
+private-uploads/*
+!private-uploads/.gitkeep
+
+# Logs and OS/editor noise
+*.log
+logs/
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
