@@ -9,14 +9,17 @@ COPY package.json package-lock.json ./
 # Schema is needed because the postinstall script runs `prisma generate`.
 COPY prisma/schema.prisma ./prisma/schema.prisma
 COPY prisma.config.ts ./
-RUN npm ci
+# prisma generate (postinstall) loads prisma.config.ts, which requires
+# DATABASE_URL to resolve; a dummy build-time value is enough because
+# generate never connects. The real URL is injected at runtime.
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public" npm ci
 
 # ---------- Stage 2: compile TypeScript ----------
 FROM deps AS build
 COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
 COPY prisma ./prisma
-RUN npx prisma generate && npm run build
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public" npx prisma generate && npm run build
 
 # ---------- Stage 3: slim production runtime ----------
 FROM node:22-alpine AS runtime
@@ -29,7 +32,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma/schema.prisma ./prisma/schema.prisma
 COPY prisma.config.ts ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public" npm ci --omit=dev && npm cache clean --force
 
 # Compiled app, migrations (applied on boot) and the admin panel assets.
 COPY --from=build /app/dist ./dist
