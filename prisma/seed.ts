@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
   BookingStatus,
+  DevicePlatform,
   PrismaClient,
   UserRole,
   UserStatus,
@@ -661,6 +662,18 @@ async function main() {
     rejectedBooking.id,
   );
 
+  // Clearly-fake demo FCM token so the push flow is demonstrable.
+  // It is not a real device token; FCM would reject/prune it.
+  await prisma.deviceToken.upsert({
+    where: { token: "demo-device-token-tenant-1" },
+    update: { userId: tenant1.id, platform: DevicePlatform.android },
+    create: {
+      userId: tenant1.id,
+      token: "demo-device-token-tenant-1",
+      platform: DevicePlatform.android,
+    },
+  });
+
   const counts = {
     users: await prisma.user.count(),
     apartments: await prisma.apartment.count(),
@@ -669,6 +682,7 @@ async function main() {
     favorites: await prisma.favorite.count(),
     messages: await prisma.message.count(),
     notifications: await prisma.notification.count(),
+    deviceTokens: await prisma.deviceToken.count(),
   };
 
   console.log("Seed completed:", counts);
