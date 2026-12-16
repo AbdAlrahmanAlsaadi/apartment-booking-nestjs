@@ -1,20 +1,6 @@
 {
   "openapi": "3.0.0",
   "paths": {
-    "/api/v1/health": {
-      "get": {
-        "operationId": "HealthController_health",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Health"
-        ]
-      }
-    },
     "/api/v1/notifications": {
       "get": {
         "operationId": "NotificationsController_list",
@@ -44,6 +30,62 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/device-tokens": {
+      "post": {
+        "operationId": "NotificationsController_registerDeviceToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationsController_removeDeviceToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveDeviceTokenDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": ""
@@ -122,6 +164,34 @@
         ],
         "tags": [
           "Notifications"
+        ]
+      }
+    },
+    "/api/v1": {
+      "get": {
+        "operationId": "HealthController_root",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
         ]
       }
     },
@@ -644,7 +714,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApartmentDto"
+                "$ref": "#/components/schemas/CreateApartmentDto"
               }
             }
           }
@@ -893,6 +963,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -938,9 +1024,9 @@
         ]
       }
     },
-    "/api/v1/bookings/{id}/cancel": {
+    "/api/v1/bookings/{id}/approve": {
       "patch": {
-        "operationId": "BookingsController_cancel",
+        "operationId": "BookingsController_approve",
         "parameters": [
           {
             "name": "id",
@@ -956,7 +1042,45 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReasonDto"
+                "$ref": "#/components/schemas/BookingDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}/reject": {
+      "patch": {
+        "operationId": "BookingsController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingDecisionDto"
               }
             }
           }
@@ -1014,9 +1138,9 @@
         ]
       }
     },
-    "/api/v1/bookings/{id}/approve": {
+    "/api/v1/bookings/{id}/modification/approve": {
       "patch": {
-        "operationId": "BookingsController_approve",
+        "operationId": "BookingsController_approveModification[0]",
         "parameters": [
           {
             "name": "id",
@@ -1032,45 +1156,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReasonDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Bookings"
-        ]
-      }
-    },
-    "/api/v1/bookings/{id}/reject": {
-      "patch": {
-        "operationId": "BookingsController_reject",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReasonDto"
+                "$ref": "#/components/schemas/BookingDecisionDto"
               }
             }
           }
@@ -1092,7 +1178,7 @@
     },
     "/api/v1/bookings/{id}/approve-modification": {
       "patch": {
-        "operationId": "BookingsController_approveModification",
+        "operationId": "BookingsController_approveModification[1]",
         "parameters": [
           {
             "name": "id",
@@ -1108,7 +1194,45 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReasonDto"
+                "$ref": "#/components/schemas/BookingDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}/modification/reject": {
+      "patch": {
+        "operationId": "BookingsController_rejectModification[0]",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingDecisionDto"
               }
             }
           }
@@ -1130,7 +1254,7 @@
     },
     "/api/v1/bookings/{id}/reject-modification": {
       "patch": {
-        "operationId": "BookingsController_rejectModification",
+        "operationId": "BookingsController_rejectModification[1]",
         "parameters": [
           {
             "name": "id",
@@ -1146,7 +1270,45 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReasonDto"
+                "$ref": "#/components/schemas/BookingDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}/cancel": {
+      "patch": {
+        "operationId": "BookingsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBookingDto"
               }
             }
           }
@@ -1197,12 +1359,28 @@
     },
     "/api/v1/reviews/apartment/{apartmentId}": {
       "get": {
-        "operationId": "ReviewsController_apartmentReviews",
+        "operationId": "ReviewsController_listForApartment",
         "parameters": [
           {
             "name": "apartmentId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -1305,7 +1483,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateMessageDto"
+                "$ref": "#/components/schemas/SendMessageDto"
               }
             }
           }
@@ -1344,131 +1522,8 @@
         ]
       }
     },
-    "/api/v1/bookings/{id}/modification/approve": {
-      "patch": {
-        "operationId": "BookingsController_approveModification",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReasonDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Bookings"
-        ]
-      }
-    },
-    "/api/v1/bookings/{id}/modification/reject": {
-      "patch": {
-        "operationId": "BookingsController_rejectModification",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReasonDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Bookings"
-        ]
-      }
-    },
-    "/api/v1": {
-      "get": {
-        "tags": [
-          "Health"
-        ],
-        "summary": "API information",
-        "operationId": "HealthController_root",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        }
-      }
-    },
-    "/api/v1/messages/conversation/{userId}": {
-      "get": {
-        "operationId": "MessagesController_thread",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Messages"
-        ]
-      }
-    },
     "/api/v1/messages/unread-count": {
       "get": {
-        "tags": [
-          "Messages"
-        ],
-        "summary": "Unread messages count",
         "operationId": "MessagesController_unreadCount",
         "parameters": [],
         "responses": {
@@ -1480,6 +1535,53 @@
           {
             "bearer": []
           }
+        ],
+        "tags": [
+          "Messages"
+        ]
+      }
+    },
+    "/api/v1/messages/conversation/{userId}": {
+      "get": {
+        "operationId": "MessagesController_conversation",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Messages"
         ]
       }
     }
@@ -1501,6 +1603,42 @@
       }
     },
     "schemas": {
+      "RegisterDeviceTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Firebase Cloud Messaging registration token of the device",
+            "example": "fcm-registration-token-from-the-mobile-app"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android",
+              "web"
+            ],
+            "example": "android"
+          }
+        },
+        "required": [
+          "token",
+          "platform"
+        ]
+      },
+      "RemoveDeviceTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Firebase Cloud Messaging registration token to remove",
+            "example": "fcm-registration-token-from-the-mobile-app"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
       "LoginDto": {
         "type": "object",
         "properties": {}
@@ -1521,7 +1659,7 @@
         "type": "object",
         "properties": {}
       },
-      "ApartmentDto": {
+      "CreateApartmentDto": {
         "type": "object",
         "properties": {}
       },
@@ -1533,7 +1671,7 @@
         "type": "object",
         "properties": {}
       },
-      "ReasonDto": {
+      "BookingDecisionDto": {
         "type": "object",
         "properties": {}
       },
@@ -1541,11 +1679,15 @@
         "type": "object",
         "properties": {}
       },
+      "CancelBookingDto": {
+        "type": "object",
+        "properties": {}
+      },
       "CreateReviewDto": {
         "type": "object",
         "properties": {}
       },
-      "CreateMessageDto": {
+      "SendMessageDto": {
         "type": "object",
         "properties": {}
       }

@@ -50,6 +50,50 @@ describe("loadAppConfig", () => {
     ]);
   });
 
+  it("disables Firebase push when no FIREBASE_* vars are set", () => {
+    expect(loadAppConfig({ ...baseEnv }).firebase).toBeNull();
+    expect(
+      loadAppConfig({
+        ...baseEnv,
+        FIREBASE_PROJECT_ID: "",
+        FIREBASE_CLIENT_EMAIL: "",
+        FIREBASE_PRIVATE_KEY: "",
+      }).firebase,
+    ).toBeNull();
+  });
+
+  it("parses a complete Firebase config and expands key newlines", () => {
+    const config = loadAppConfig({
+      ...baseEnv,
+      FIREBASE_PROJECT_ID: "demo-project",
+      FIREBASE_CLIENT_EMAIL:
+        "firebase-adminsdk@demo-project.iam.gserviceaccount.com",
+      FIREBASE_PRIVATE_KEY:
+        "-----BEGIN PRIVATE KEY-----\\ndemo\\n-----END PRIVATE KEY-----\\n",
+    });
+    expect(config.firebase).toEqual({
+      projectId: "demo-project",
+      clientEmail: "firebase-adminsdk@demo-project.iam.gserviceaccount.com",
+      privateKey:
+        "-----BEGIN PRIVATE KEY-----\ndemo\n-----END PRIVATE KEY-----\n",
+    });
+  });
+
+  it("rejects a partially configured Firebase group", () => {
+    expect(() =>
+      loadAppConfig({ ...baseEnv, FIREBASE_PROJECT_ID: "demo-project" }),
+    ).toThrow(/partially configured/);
+    expect(() =>
+      loadAppConfig({
+        ...baseEnv,
+        NODE_ENV: "production",
+        JWT_SECRET: "a-long-random-production-secret-value",
+        FIREBASE_PROJECT_ID: "demo-project",
+        FIREBASE_CLIENT_EMAIL: "a@b.iam.gserviceaccount.com",
+      }),
+    ).toThrow(/partially configured/);
+  });
+
   it("rejects invalid PORT and token durations", () => {
     expect(() => loadAppConfig({ ...baseEnv, PORT: "abc" })).toThrow(/PORT/);
     expect(() =>

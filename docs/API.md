@@ -292,10 +292,21 @@ GET /bookings/mine?status=approved&page=1&limit=20
 | GET | `/notifications/unread-count` | مستخدم مقبول | عدد الإشعارات غير المقروءة |
 | PATCH | `/notifications/{id}/read` | صاحب الإشعار | تعليم إشعار كمقروء |
 | PATCH | `/notifications/read-all` | مستخدم مقبول | تعليم كل الإشعارات كمقروءة |
+| POST | `/notifications/device-tokens` | مستخدم مقبول | تسجيل/تحديث FCM Device Token للجهاز الحالي |
+| DELETE | `/notifications/device-tokens` | مستخدم مقبول | حذف FCM Device Token (عند تسجيل الخروج مثلاً) |
 
 تُنشأ إشعارات عند قبول أو رفض التسجيل، وإنشاء الحجز، وقبوله أو رفضه أو إلغائه، وطلب تعديله أو قبول التعديل أو رفضه، ووصول رسالة، وإضافة تقييم.
 
-هذه إشعارات داخل التطبيق محفوظة في قاعدة البيانات. إرسال Push Notification إلى الهاتف يحتاج ربط Firebase Cloud Messaging أو خدمة مشابهة من جهة تطبيق الموبايل والخادم.
+هذه إشعارات داخل التطبيق محفوظة في قاعدة البيانات وهي مصدر الحقيقة. إضافة إلى ذلك، عند ضبط متغيرات `FIREBASE_*` في الخادم يُرسل Push عبر Firebase Cloud Messaging إلى كل أجهزة المستخدم المسجلة، مع بيانات `type` و`notificationId` و`relatedId` لفتح الشاشة المناسبة في التطبيق. فشل الـPush لا يُفشل الطلب الذي أنشأ الإشعار، والتوكنات غير الصالحة تُحذف تلقائياً.
+
+تسجيل جهاز للإشعارات:
+
+```json
+POST /api/v1/notifications/device-tokens
+{ "token": "FCM_REGISTRATION_TOKEN", "platform": "android" }
+```
+
+`platform` واحدة من `android` أو `ios` أو `web`. إذا سُجّل نفس التوكن لحساب آخر لاحقاً (تبديل حساب على نفس الجهاز) تُعاد نسبته للحساب الجديد. الحذف يكون بـ`DELETE` على نفس المسار مع `{ "token": "..." }` في جسم الطلب.
 
 ## 10. الرسائل Messages
 

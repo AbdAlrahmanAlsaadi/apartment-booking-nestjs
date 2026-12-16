@@ -78,6 +78,7 @@ describe("Apartment booking API (e2e)", () => {
     await app.init();
 
     const prisma = app.get(PrismaService);
+    await prisma.deviceToken.deleteMany();
     await prisma.message.deleteMany();
     await prisma.notification.deleteMany();
     await prisma.favorite.deleteMany();
@@ -315,6 +316,39 @@ describe("Apartment booking API (e2e)", () => {
       .expect(200);
     expect(apartment.body.averageRating).toBe(5);
     expect(apartment.body.reviewCount).toBe(1);
+  });
+
+  it("registers, reassigns and removes FCM device tokens", async () => {
+    const token = "e2e-fcm-device-token-1234567890";
+    const registered = await request(app.getHttpServer())
+      .post("/api/v1/notifications/device-tokens")
+      .set(auth(tenantToken))
+      .send({ token, platform: "android" })
+      .expect(201);
+    expect(registered.body.platform).toBe("android");
+    // Push stays disabled in tests: no FIREBASE_* env vars are set.
+    expect(registered.body.pushEnabled).toBe(false);
+
+    // Same device signing in as another user reassigns the token.
+    await request(app.getHttpServer())
+      .post("/api/v1/notifications/device-tokens")
+      .set(auth(ownerToken))
+      .send({ token, platform: "ios" })
+      .expect(201);
+
+    const removedByTenant = await request(app.getHttpServer())
+      .delete("/api/v1/notifications/device-tokens")
+      .set(auth(tenantToken))
+      .send({ token })
+      .expect(200);
+    expect(removedByTenant.body.removed).toBe(0);
+
+    const removedByOwner = await request(app.getHttpServer())
+      .delete("/api/v1/notifications/device-tokens")
+      .set(auth(ownerToken))
+      .send({ token })
+      .expect(200);
+    expect(removedByOwner.body.removed).toBe(1);
   });
 
   it("logs out and invalidates the previous access token", async () => {
