@@ -2,6 +2,7 @@ import { BadRequestException } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { Request } from "express";
 import { diskStorage } from "multer";
+import { mkdirSync } from "fs";
 import { extname, join } from "path";
 
 const allowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -34,6 +35,8 @@ export function imageUploadOptions(
         if (kind === "registration" && file.fieldname === "identityImage") {
           folder = join(process.cwd(), "private-uploads", "identity");
         }
+        // Create on demand so fresh checkouts/containers work too.
+        mkdirSync(folder, { recursive: true });
         callback(null, folder);
       },
       filename: (_req, file, callback) => {
