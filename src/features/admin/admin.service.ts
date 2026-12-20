@@ -5,11 +5,11 @@ import {
 } from "@nestjs/common";
 import type { UserRole } from "@prisma/client";
 import { normalizePagination, paginate } from "../../common/utils/pagination";
-import { sanitizeUser } from "../../common/utils/presenters";
+import { presentBooking, sanitizeUser } from "../../common/utils/presenters";
 import { NotificationsService } from "../notifications/notifications.service";
 import { UsersService } from "../users/users.service";
 import { AdminRepository } from "./admin.repository";
-import { ListUsersQuery } from "./dto/admin.dto";
+import { ListBookingsQuery, ListUsersQuery } from "./dto/admin.dto";
 
 @Injectable()
 export class AdminService {
@@ -30,6 +30,23 @@ export class AdminService {
     );
     return paginate(
       users.map(sanitizeUser),
+      total,
+      pagination.page,
+      pagination.limit,
+    );
+  }
+
+  async listBookings(query: ListBookingsQuery) {
+    const pagination = normalizePagination(
+      Number(query.page),
+      Number(query.limit),
+    );
+    const { bookings, total } = await this.adminRepository.listBookings(
+      query,
+      pagination,
+    );
+    return paginate(
+      bookings.map(presentBooking),
       total,
       pagination.page,
       pagination.limit,

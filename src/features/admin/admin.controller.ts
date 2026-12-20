@@ -42,6 +42,16 @@ export class AdminController {
     return this.adminService.listUsers({ status, role, search, page, limit });
   }
 
+  @Get("bookings")
+  listBookings(
+    @Query("status") status?: string,
+    @Query("search") search?: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+  ) {
+    return this.adminService.listBookings({ status, search, page, limit });
+  }
+
   @Get("users/:id")
   getUser(@Param("id") id: string) {
     return this.adminService.getUser(id);

@@ -13,3 +13,10 @@ export type ListUsersQuery = {
   page?: string;
   limit?: string;
 };
+
+export type ListBookingsQuery = {
+  status?: string;
+  search?: string;
+  page?: string;
+  limit?: string;
+};

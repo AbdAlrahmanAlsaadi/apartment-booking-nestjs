@@ -18,5 +18,10 @@
       "node",
       "jest"
     ]
-  }
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "admin-dashboard"
+  ]
 }

@@ -9,7 +9,8 @@
     "**/*spec.ts",
     "prisma",
     "prisma.config.ts",
-    "**/*.spec.ts"
+    "**/*.spec.ts",
+    "admin-dashboard"
   ],
   "extends": "./tsconfig.json"
 }

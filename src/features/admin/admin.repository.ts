@@ -1,7 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma, UserRole, UserStatus } from "@prisma/client";
+import { BookingStatus, Prisma, UserRole, UserStatus } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
-import { ListUsersQuery } from "./dto/admin.dto";
+import { ListBookingsQuery, ListUsersQuery } from "./dto/admin.dto";
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Database access for admin user management and dashboard counts. */
 @Injectable()
@@ -36,6 +39,58 @@ export class AdminRepository {
       this.prisma.user.count({ where }),
     ]);
     return { users, total };
+  }
+
+  async listBookings(
+    query: ListBookingsQuery,
+    pagination: { page: number; limit: number },
+  ) {
+    const search = query.search?.trim();
+    const where: Prisma.BookingWhereInput = {
+      ...(query.status ? { status: query.status as BookingStatus } : {}),
+      ...(search
+        ? {
+            OR: [
+              {
+                tenant: {
+                  firstName: { contains: search, mode: "insensitive" },
+                },
+              },
+              {
+                tenant: {
+                  lastName: { contains: search, mode: "insensitive" },
+                },
+              },
+              { tenant: { phone: { contains: search } } },
+              {
+                apartment: {
+                  title: { contains: search, mode: "insensitive" },
+                },
+              },
+              {
+                apartment: {
+                  city: { contains: search, mode: "insensitive" },
+                },
+              },
+              ...(UUID_PATTERN.test(search) ? [{ id: search }] : []),
+            ],
+          }
+        : {}),
+    };
+    const [bookings, total] = await this.prisma.$transaction([
+      this.prisma.booking.findMany({
+        where,
+        include: {
+          apartment: { include: { owner: true } },
+          tenant: true,
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (pagination.page - 1) * pagination.limit,
+        take: pagination.limit,
+      }),
+      this.prisma.booking.count({ where }),
+    ]);
+    return { bookings, total };
   }
 
   findActiveUserById(id: string) {
