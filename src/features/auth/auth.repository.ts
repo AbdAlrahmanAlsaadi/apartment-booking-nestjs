@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma, UserStatus } from "@prisma/client";
+import { Prisma, UserRole, UserStatus } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 
 /** Database access for authentication: account lookup and session state. */
@@ -13,6 +13,18 @@ export class AuthRepository {
 
   findAccountById(id: string) {
     return this.prisma.user.findUnique({ where: { id } });
+  }
+
+  /** Approved admins who should be notified about new registrations. */
+  findApprovedAdmins() {
+    return this.prisma.user.findMany({
+      where: {
+        role: UserRole.admin,
+        status: UserStatus.approved,
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
   }
 
   /** New registrations always start pending admin approval. */

@@ -69,6 +69,18 @@ export class AuthService {
       user.id,
     );
 
+    const admins = await this.authRepository.findApprovedAdmins();
+    const roleLabel = user.role === "owner" ? "مالك شقة" : "مستأجر";
+    for (const admin of admins) {
+      await this.notificationsService.create(
+        admin.id,
+        "registration_request",
+        "طلب تسجيل جديد",
+        `سجّل ${user.firstName} ${user.lastName} (${user.phone}) حساب ${roleLabel} جديداً بانتظار الموافقة.`,
+        user.id,
+      );
+    }
+
     return {
       message:
         "Registration received. Admin approval is required before login.",
