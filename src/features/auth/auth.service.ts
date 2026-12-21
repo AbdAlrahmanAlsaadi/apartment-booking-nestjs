@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -14,10 +16,12 @@ import { loadAppConfig } from "../../config/env";
 import { NotificationsService } from "../notifications/notifications.service";
 import { AuthRepository } from "./auth.repository";
 import { LoginDto } from "./dto/login.dto";
+import { LoginAttemptLimiter } from "./login-attempt-limiter";
 import { RegisterDto } from "./dto/register.dto";
 
 @Injectable()
 export class AuthService {
+  private readonly loginAttempts = new LoginAttemptLimiter();
   constructor(
     private readonly authRepository: AuthRepository,
     private readonly jwtService: JwtService,
@@ -88,15 +92,26 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, ipAddress = "unknown") {
+    const attemptKey = `${dto.phone.trim()}|${ipAddress}`;
+    const retryAfterMs = this.loginAttempts.retryAfterMs(attemptKey);
+    if (retryAfterMs > 0) {
+      const retryAfterMinutes = Math.ceil(retryAfterMs / 60000);
+      throw new HttpException(
+        `Too many failed login attempts. Try again in ${retryAfterMinutes} minute(s).`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     const user = await this.authRepository.findAccountByPhone(dto.phone);
     if (
       !user ||
       user.deletedAt ||
       !(await bcrypt.compare(dto.password, user.passwordHash))
     ) {
+      this.loginAttempts.recordFailure(attemptKey);
       throw new UnauthorizedException("Invalid phone number or password");
     }
+    this.loginAttempts.recordSuccess(attemptKey);
     if (user.status === "pending") {
       throw new ForbiddenException(
         "Your registration is waiting for admin approval",

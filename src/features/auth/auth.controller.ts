@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Ip,
   Post,
   UploadedFiles,
   UseGuards,
@@ -80,8 +81,8 @@ export class AuthController {
 
   @Post("login")
   @HttpCode(200)
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  login(@Body() dto: LoginDto, @Ip() ipAddress: string) {
+    return this.authService.login(dto, ipAddress);
   }
 
   @Post("refresh")

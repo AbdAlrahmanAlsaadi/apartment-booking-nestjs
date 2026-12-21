@@ -21,6 +21,9 @@ async function bootstrap() {
   }
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Render sits behind one proxy hop; trust it so @Ip() returns the
+  // real client IP (used by the login rate limiter), not the proxy's.
+  app.getHttpAdapter().getInstance().set("trust proxy", 1);
   app.setGlobalPrefix("api/v1");
   app.use(helmet({ contentSecurityPolicy: false }));
   app.enableCors({ origin: config.corsOrigins, credentials: true });
